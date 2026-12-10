@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários{% endblock %}
+{% block corpo %}
+<div class="cabecalho"><h1>Usuários</h1><a class="botao primario" href="{{ url_for('telas.usuario_form') }}">+ Novo usuário</a></div>
+<div class="tabela-rolagem"><table class="tabela">
+  <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Terminal</th><th>Ativo</th><th>Último acesso</th></tr></thead>
+  <tbody>{% for u in usuarios %}
+    <tr><td data-rotulo="Nome"><a href="{{ url_for('telas.usuario_form', id_=u.id) }}">{{ u.nome }}</a></td><td data-rotulo="E-mail">{{ u.email }}</td>
+    <td data-rotulo="Perfil">{{ u.perfil }}</td><td data-rotulo="Terminal">{{ u.sigla or 'todos' }}</td>
+    <td data-rotulo="Ativo">{{ 'sim' if u.ativo else 'não' }}</td><td data-rotulo="Último acesso">{{ u.ultimo_acesso.strftime('%d/%m/%Y %H:%M') if u.ultimo_acesso else '—' }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endblock %}

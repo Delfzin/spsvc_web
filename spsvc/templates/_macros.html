@@ -1,0 +1,32 @@
+{% set RUINS = ['PENDENTE','Pendente','ACABANDO','Perdido','Não - NOK','ERRO','Alta','NÃO','Divergente','BLOQUEADO','CANCELADO','Em aberto','NÃO LOCALIZADO','DEVOLVER'] %}
+{% set BONS = ['OK','Ok','DEVOLVIDA','Devolvido','Sim - OK','CONCLUÍDO','ENTREGUE','Recebido','SIM','ATIVO','Realizado','CONFERIDO','Cumprida','Ativo'] %}
+
+{% macro celula(c, l) -%}
+  {%- set v = mostrar(c, l, ve_sensivel()) -%}
+  {%- if c.tipo in ('foto', 'assinatura') -%}{{ '📷' if l[c.nome] else '' }}
+  {%- elif c.tipo in ('opcao', 'calc') and v in RUINS -%}<span class="selo ruim">{{ v }}</span>
+  {%- elif c.tipo in ('opcao', 'calc') and v in BONS -%}<span class="selo bom">{{ v }}</span>
+  {%- else -%}{{ v }}{%- endif -%}
+{%- endmacro %}
+
+{% macro imagem(caminho, rotulo='') -%}
+  {% if caminho %}<a href="{{ url_for('telas.arquivo', caminho=caminho) }}" target="_blank"><img class="miniatura" src="{{ url_for('telas.arquivo', caminho=caminho) }}" alt="{{ rotulo }}" loading="lazy"></a>{% endif %}
+{%- endmacro %}
+
+{% macro tabela(cad, linhas, voltar=None) %}
+{% set cols = cad.colunas_lista %}
+<div class="tabela-rolagem">
+<table class="tabela">
+  <thead><tr>{% for c in cols %}<th>{{ c.rotulo }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for l in linhas %}
+    <tr data-href="{{ url_for('telas.detalhe', slug=cad.slug, id_=l.id) }}">
+      {% for c in cols %}<td data-rotulo="{{ c.rotulo }}">{% if loop.first %}<a href="{{ url_for('telas.detalhe', slug=cad.slug, id_=l.id) }}">{{ celula(c, l) or '—' }}</a>{% else %}{{ celula(c, l) }}{% endif %}</td>{% endfor %}
+    </tr>
+  {% else %}
+    <tr><td colspan="{{ cols|length }}" class="sutil">Nada encontrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}

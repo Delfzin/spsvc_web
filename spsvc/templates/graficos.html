@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Gráficos · {{ cad.titulo }}{% endblock %}
+{% block trilha %}{% set m = modulo(cad.modulo) %}<a href="{{ url_for('telas.ver_modulo', slug=m.slug) }}">{{ m.icone }} {{ m.titulo }}</a> › <a href="{{ url_for('telas.lista', slug=cad.slug) }}">{{ cad.titulo }}</a>{% endblock %}
+{% block corpo %}
+<h1>📊 {{ cad.titulo }}</h1>
+<form class="filtros" method="get">
+  {% if terminais %}
+  <label>Terminal <select name="f_{{ cad.campo_terminal }}"><option value="">Todos</option>
+    {% for t in terminais %}<option value="{{ t.id }}" {% if args['f_' ~ cad.campo_terminal] == t.id|string %}selected{% endif %}>{{ t.rotulo }}</option>{% endfor %}
+  </select></label>
+  {% endif %}
+  {% if cad.campo_data %}
+    <label>De <input type="date" name="de" value="{{ args.de or '' }}"></label>
+    <label>Até <input type="date" name="ate" value="{{ args.ate or '' }}"></label>
+  {% endif %}
+  <button class="botao">Atualizar</button>
+</form>
+<div class="grade-graficos">
+{% for gr in graficos %}
+  <section class="cartao">
+    <h2>{{ gr.titulo }} <small class="sutil">total {{ gr.total|num }}</small></h2>
+    {% for b in gr.barras %}
+      <div class="barra-linha">
+        <span class="barra-rotulo" title="{{ b.rotulo }}">{{ b.rotulo }}</span>
+        <span class="barra"><span style="width: {{ (100 * b.valor / gr.maior)|round(1) }}%"></span></span>
+        <span class="barra-valor">{{ b.valor|num }}</span>
+      </div>
+    {% else %}<p class="sutil">Sem dados no período.</p>{% endfor %}
+  </section>
+{% endfor %}
+</div>
+{% endblock %}

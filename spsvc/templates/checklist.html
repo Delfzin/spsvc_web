@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Checklist da inspeção #{{ insp.id }}{% endblock %}
+{% block trilha %}<a href="{{ url_for('telas.ver_modulo', slug='seguranca') }}">🦺 Segurança do trabalho</a> › <a href="{{ url_for('telas.detalhe', slug='inspecoes', id_=insp.id) }}">Inspeção #{{ insp.id }}</a>{% endblock %}
+{% block corpo %}
+<h1>Checklist · inspeção #{{ insp.id }} <small class="sutil">{{ insp.terminal_id__rotulo }}</small></h1>
+<form method="post" enctype="multipart/form-data" class="formulario-checklist">
+  <input type="hidden" name="_csrf" value="{{ csrf() }}">
+  {% for s in secoes %}
+    {% set salva = sec_salvas.get(s.ordem) %}
+    {% set situacao = salva.situacao if salva else 'Inspecionar' %}
+    <section class="cartao secao-checklist" data-secao>
+      <h2>{{ s.ordem }}. {{ s.nome }}</h2>
+      <div class="pilulas">
+        {% for o in ('Inspecionar', 'Não aplica') %}<label class="pilula"><input type="radio" name="s{{ s.ordem }}_situacao" value="{{ o }}" {% if situacao == o %}checked{% endif %} data-situacao> {{ o }}</label>{% endfor %}
+      </div>
+      <div class="perguntas" {% if situacao == 'Não aplica' %}hidden{% endif %}>
+        {% for p in s.perguntas %}
+          <div class="pergunta">
+            <p>{{ s.ordem }}.{{ p.ordem }} {{ p.pergunta }}</p>
+            <div class="pilulas">
+              {% for r in (p.respostas or ['SIM', 'NÃO', 'N.A.', 'CORRIGIDO']) %}<label class="pilula"><input type="radio" name="p{{ p.id }}" value="{{ r }}" {% if salvas.get(p.id) == r %}checked{% endif %}> {{ r }}</label>{% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+        <label>Observações <textarea name="s{{ s.ordem }}_obs" rows="2">{{ salva.observacoes if salva and salva.observacoes else '' }}</textarea></label>
+        <div class="grade-fotos">
+          {% for i in (1, 2, 3) %}<label>Foto {{ i }} {% if salva and salva['foto_' ~ i] %}✅{% endif %}<input type="file" name="s{{ s.ordem }}_foto_{{ i }}" accept="image/*"></label>{% endfor %}
+        </div>
+      </div>
+    </section>
+  {% endfor %}
+  <div class="barra-salvar"><button class="botao primario">Salvar checklist</button>
+    <a class="botao" href="{{ url_for('telas.detalhe', slug='inspecoes', id_=insp.id) }}">Cancelar</a></div>
+</form>
+{% endblock %}

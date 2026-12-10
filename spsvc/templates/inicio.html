@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Início{% endblock %}
+{% block corpo %}
+{% if avisos %}
+<section>
+  <h2 class="secao">Precisa de atenção</h2>
+  <div class="grade-avisos">
+    {% for a in avisos %}
+      <a class="cartao aviso-cartao" href="{{ a.url }}"><strong>{{ a.n }}</strong><span>{{ a.titulo }}</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+<section>
+  <h2 class="secao">Módulos</h2>
+  <div class="grade-modulos">
+    {% for m in modulos %}
+      <a class="cartao modulo" href="{{ url_for('telas.ver_modulo', slug=m.slug) }}">
+        <span class="icone">{{ m.icone }}</span><span>{{ m.titulo }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

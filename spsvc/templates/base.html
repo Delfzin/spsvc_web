@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#232323">
+  <title>{% block titulo %}SPSVC{% endblock %} · SPSVC</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+{% if usuario %}
+<header class="topo">
+  <a class="marca" href="{{ url_for('telas.inicio') }}">SPSVC</a>
+  <nav class="trilha">{% block trilha %}{% endblock %}</nav>
+  <details class="menu-usuario">
+    <summary>{{ usuario.nome.split(' ')[0] }} ▾</summary>
+    <div class="caixa-menu">
+      <small>{{ usuario.perfil }}{% if usuario.terminal_id %} · terminal fixo{% endif %}</small>
+      {% if eh_admin() %}
+        <a href="{{ url_for('telas.usuarios') }}">Usuários</a>
+        <a href="{{ url_for('telas.historico') }}">Histórico</a>
+      {% endif %}
+      <a href="{{ url_for('login.minha_senha') }}">Trocar senha</a>
+      <form method="post" action="{{ url_for('login.sair') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf() }}"><button class="link">Sair</button>
+      </form>
+    </div>
+  </details>
+</header>
+{% endif %}
+<main class="conteudo">
+  {% for tipo, msg in get_flashed_messages(with_categories=true) %}
+    <div class="aviso aviso-{{ tipo }}">{{ msg }}</div>
+  {% endfor %}
+  {% block corpo %}{% endblock %}
+</main>
+</body>
+</html>

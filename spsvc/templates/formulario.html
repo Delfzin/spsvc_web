@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Novo' if novo else 'Editar' }} · {{ cad.titulo }}{% endblock %}
+{% block trilha %}{% set m = modulo(cad.modulo) %}<a href="{{ url_for('telas.ver_modulo', slug=m.slug) }}">{{ m.icone }} {{ m.titulo }}</a> › <a href="{{ url_for('telas.lista', slug=cad.slug) }}">{{ cad.titulo }}</a>{% endblock %}
+{% block corpo %}
+<h1>{{ (cad.novo_titulo or ((('Cadastrar ' if cad.base else 'Registrar ')) ~ cad.item)) if novo else ('Editar ' ~ cad.item ~ ' #' ~ linha.id) }}</h1>
+{% if cad.descricao and novo %}<p class="sutil">{{ cad.descricao }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="formulario" data-formulario>
+  <input type="hidden" name="_csrf" value="{{ csrf() }}">
+  {% for c in cad.campos if not c.calculado and c.tipo != 'calc' %}
+    {% set erro = erros.get(c.nome) %}
+    {% set v = valor_input(c, linha) %}
+    {% set oculto_sensivel = c.sensivel and not ve_sensivel() and not novo %}
+    <div class="campo {% if erro %}com-erro{% endif %} {% if c.tipo in ('texto_longo','refs','opcoes','assinatura') %}largo{% endif %}"
+      {% if c.mostrar_se %}data-se-campo="{{ c.mostrar_se[0] }}" data-se-valores='{{ c.mostrar_se[1]|tojson }}'{% endif %}>
+      <label class="rotulo" for="c_{{ c.nome }}">{{ c.rotulo }}{% if c.obrigatorio %} <span class="obrig">*</span>{% endif %}{% if c.sensivel %} <span class="selo lgpd" title="Dado pessoal sensível (LGPD)">LGPD</span>{% endif %}</label>
+
+      {% if c.tipo == 'terminal' and terminal_fixo %}
+        {% for o in refs[c.nome] if o.id == terminal_fixo %}<div class="fixo">{{ o.rotulo }}</div>{% endfor %}
+        <input type="hidden" id="c_{{ c.nome }}" name="{{ c.nome }}" value="{{ terminal_fixo }}" data-terminal-campo>
+
+      {% elif c.tipo in ('terminal', 'ref') %}
+        <select id="c_{{ c.nome }}" name="{{ c.nome }}" {% if c.obrigatorio %}required{% endif %}
+          {% if c.tipo == 'terminal' %}data-terminal-campo{% endif %}>
+          <option value="">— escolha —</option>
+          {% for o in refs[c.nome] %}<option value="{{ o.id }}" {% if o.terminal %}data-terminal="{{ o.terminal }}"{% endif %} {% if v == o.id %}selected{% endif %}>{{ o.rotulo }}</option>{% endfor %}
+        </select>
+
+      {% elif c.tipo == 'refs' %}
+        <input type="search" class="filtro-lista" placeholder="Filtrar nomes..." data-filtra="#lista_{{ c.nome }}">
+        <div class="lista-marcar" id="lista_{{ c.nome }}">
+          {% for o in refs[c.nome] %}<label class="pilula"><input type="checkbox" name="{{ c.nome }}" value="{{ o.id }}" {% if linha[c.nome] and o.id in linha[c.nome] %}checked{% endif %}> {{ o.rotulo }}</label>{% endfor %}
+        </div>
+
+      {% elif c.tipo == 'opcao' and c.opcoes|length <= 4 %}
+        <div class="pilulas">
+          {% for o in c.opcoes %}<label class="pilula"><input type="radio" name="{{ c.nome }}" value="{{ o }}" {% if v == o %}checked{% endif %}> {{ o }}</label>{% endfor %}
+          {% if not c.obrigatorio %}<label class="pilula sutil"><input type="radio" name="{{ c.nome }}" value="" {% if not v %}checked{% endif %}> —</label>{% endif %}
+        </div>
+
+      {% elif c.tipo == 'opcao' %}
+        <select id="c_{{ c.nome }}" name="{{ c.nome }}" {% if c.obrigatorio %}required{% endif %}>
+          <option value="">— escolha —</option>
+          {% for o in c.opcoes %}<option {% if v == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+        </select>
+
+      {% elif c.tipo == 'opcoes' %}
+        <div class="pilulas">
+          {% for o in c.opcoes %}<label class="pilula"><input type="checkbox" name="{{ c.nome }}" value="{{ o }}" {% if linha[c.nome] and o in linha[c.nome] %}checked{% endif %}> {{ o }}</label>{% endfor %}
+        </div>
+
+      {% elif c.tipo == 'texto_longo' %}
+        <textarea id="c_{{ c.nome }}" name="{{ c.nome }}" rows="3" {% if oculto_sensivel %}placeholder="(oculto — deixe vazio para manter)"{% endif %}>{{ v }}</textarea>
+
+      {% elif c.tipo == 'foto' %}
+        {% if linha[c.nome] and not oculto_sensivel %}
+          <div class="foto-atual"><img class="miniatura" src="{{ url_for('telas.arquivo', caminho=linha[c.nome]) }}" alt="">
+          <label class="sutil"><input type="checkbox" name="{{ c.nome }}__apagar" value="1"> remover</label></div>
+        {% elif linha[c.nome] %}<div class="sutil">(foto oculta — envie outra para trocar)</div>{% endif %}
+        <input type="file" id="c_{{ c.nome }}" name="{{ c.nome }}" accept="image/*">
+
+      {% elif c.tipo == 'assinatura' %}
+        {% if linha[c.nome] %}<div class="foto-atual"><img class="miniatura" src="{{ url_for('telas.arquivo', caminho=linha[c.nome]) }}" alt="assinatura">
+          <label class="sutil"><input type="checkbox" name="{{ c.nome }}__apagar" value="1"> remover</label></div>{% endif %}
+        <div class="assinatura" data-assinatura>
+          <canvas width="600" height="200"></canvas>
+          <input type="hidden" name="{{ c.nome }}">
+          <button type="button" class="botao pequeno" data-limpar>Limpar</button>
+        </div>
+
+      {% elif c.tipo == 'gps' %}
+        <div class="linha-gps">
+          <input id="c_{{ c.nome }}" name="{{ c.nome }}" value="{{ v }}" readonly>
+          <button type="button" class="botao pequeno" data-gps="#c_{{ c.nome }}">📍 Pegar localização</button>
+        </div>
+
+      {% else %}
+        {% set tipos = {'numero': 'text', 'dinheiro': 'text', 'inteiro': 'number', 'data': 'date', 'hora': 'time',
+                        'data_hora': 'datetime-local', 'email': 'email', 'telefone': 'tel'} %}
+        <input id="c_{{ c.nome }}" name="{{ c.nome }}" type="{{ tipos.get(c.tipo, 'text') }}" value="{{ v }}"
+          {% if c.tipo in ('numero', 'dinheiro') %}inputmode="decimal"{% endif %}
+          {% if c.tipo == 'cpf' %}inputmode="numeric" placeholder="000.000.000-00"{% endif %}
+          {% if oculto_sensivel %}placeholder="(oculto — deixe vazio para manter)"{% endif %}
+          {% if c.obrigatorio and not oculto_sensivel %}required{% endif %}>
+      {% endif %}
+
+      {% if c.ajuda %}<small class="sutil">{{ c.ajuda }}</small>{% endif %}
+      {% if erro %}<small class="erro">{{ erro }}</small>{% endif %}
+    </div>
+  {% endfor %}
+  <div class="barra-salvar">
+    <button class="botao primario" name="_depois" value="ver">Salvar</button>
+    {% if novo %}<button class="botao" name="_depois" value="outro">Salvar e registrar outro</button>{% endif %}
+    <a class="botao" href="{{ url_for('telas.detalhe', slug=cad.slug, id_=linha.id) if linha.id else url_for('telas.lista', slug=cad.slug) }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

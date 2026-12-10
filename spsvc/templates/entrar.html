@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block corpo %}
+<form method="post" class="cartao caixa-login">
+  <h1>SPSVC</h1>
+  <p class="sutil">Entre com seu e-mail e senha.</p>
+  <input type="hidden" name="_csrf" value="{{ csrf() }}">
+  <label>E-mail <input type="email" name="email" required autofocus autocomplete="username"></label>
+  <label>Senha <input type="password" name="senha" required autocomplete="current-password"></label>
+  <button class="botao primario largo">Entrar</button>
+</form>
+{% endblock %}

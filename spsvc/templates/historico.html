@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Histórico{% endblock %}
+{% block corpo %}
+<h1>Histórico (últimas 300 ações)</h1>
+<div class="tabela-rolagem"><table class="tabela">
+  <thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Onde</th></tr></thead>
+  <tbody>{% for h in linhas %}
+    <tr><td data-rotulo="Quando">{{ h.quando.strftime('%d/%m/%Y %H:%M') }}</td><td data-rotulo="Quem">{{ h.usuario or '?' }}</td>
+    <td data-rotulo="Ação">{{ h.acao }}</td>
+    <td data-rotulo="Onde">{% if h.registro_id and h.tabela in CADASTROS %}<a href="{{ url_for('telas.detalhe', slug=h.tabela, id_=h.registro_id) }}">{{ CADASTROS[h.tabela].titulo }} #{{ h.registro_id }}</a>{% else %}{{ h.tabela }}{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endblock %}

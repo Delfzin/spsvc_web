@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tabela with context %}
+{% block titulo %}{{ cad.titulo }}{% endblock %}
+{% block trilha %}{% set m = modulo(cad.modulo) %}<a href="{{ url_for('telas.ver_modulo', slug=m.slug) }}">{{ m.icone }} {{ m.titulo }}</a>{% endblock %}
+{% block corpo %}
+<div class="cabecalho">
+  <h1>{{ cad.titulo }} <small class="sutil">{{ total }}</small></h1>
+  <div class="botoes">
+    {% if pode_editar(cad) %}<a class="botao primario" href="{{ url_for('telas.novo', slug=cad.slug) }}">+ {{ cad.novo_titulo or ((('Cadastrar ' if cad.base else 'Registrar ')) ~ cad.item) }}</a>{% endif %}
+    {% if cad.graficos %}<a class="botao" href="{{ url_for('telas.graficos', slug=cad.slug, **args) }}">📊 Gráficos</a>{% endif %}
+    {% if eh_gestor() %}<a class="botao" href="{{ url_for('telas.lista', slug=cad.slug, formato='csv', **args) }}">⬇ Planilha (CSV)</a>{% endif %}
+  </div>
+</div>
+{% if pendencia %}<div class="aviso aviso-info">Mostrando só: <strong>{{ pendencia.titulo }}</strong>. <a href="{{ url_for('telas.lista', slug=cad.slug) }}">Ver tudo</a></div>{% endif %}
+<form class="filtros" method="get">
+  <input type="search" name="q" value="{{ args.q or '' }}" placeholder="Buscar...">
+  {% if args.pendencia %}<input type="hidden" name="pendencia" value="{{ args.pendencia }}">{% endif %}
+  <details {% if args|length > (1 if args.q else 0) %}open{% endif %}>
+    <summary>Filtros</summary>
+    <div class="grade-filtros">
+      {% if terminais %}
+      <label>Terminal <select name="f_{{ cad.campo_terminal }}"><option value="">Todos</option>
+        {% for t in terminais %}<option value="{{ t.id }}" {% if args['f_' ~ cad.campo_terminal] == t.id|string %}selected{% endif %}>{{ t.rotulo }}</option>{% endfor %}
+      </select></label>
+      {% endif %}
+      {% if cad.campo_data %}
+        <label>De <input type="date" name="de" value="{{ args.de or '' }}"></label>
+        <label>Até <input type="date" name="ate" value="{{ args.ate or '' }}"></label>
+      {% endif %}
+      {% for c in filtros %}
+      <label>{{ c.rotulo }} <select name="f_{{ c.nome }}"><option value="">Todos</option>
+        {% for o in c.opcoes %}<option {% if args['f_' ~ c.nome] == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+      </select></label>
+      {% endfor %}
+    </div>
+  </details>
+  <button class="botao">Filtrar</button>
+</form>
+{{ tabela(cad, linhas) }}
+{% if paginas > 1 %}
+<nav class="paginas">
+  {% set a = args.copy() %}{% set _ = a.pop('pagina', None) %}
+  {% if pagina > 1 %}<a class="botao" href="{{ url_for('telas.lista', slug=cad.slug, pagina=pagina-1, **a) }}">‹ Anterior</a>{% endif %}
+  <span>Página {{ pagina }} de {{ paginas }}</span>
+  {% if pagina < paginas %}<a class="botao" href="{{ url_for('telas.lista', slug=cad.slug, pagina=pagina+1, **a) }}">Próxima ›</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

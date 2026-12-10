@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Usuário{% endblock %}
+{% block trilha %}<a href="{{ url_for('telas.usuarios') }}">Usuários</a>{% endblock %}
+{% block corpo %}
+<h1>{{ u.nome or 'Novo usuário' }}</h1>
+<form method="post" class="formulario">
+  <input type="hidden" name="_csrf" value="{{ csrf() }}">
+  <div class="campo"><label class="rotulo">Nome *</label><input name="nome" value="{{ u.nome or '' }}" required></div>
+  <div class="campo"><label class="rotulo">E-mail (login) *</label><input type="email" name="email" value="{{ u.email or '' }}" required></div>
+  <div class="campo"><label class="rotulo">Perfil</label>
+    <div class="pilulas">{% for p, d in [('operador', 'Operador'), ('gestor', 'Gestor'), ('admin', 'Administrador')] %}<label class="pilula"><input type="radio" name="perfil" value="{{ p }}" {% if u.perfil == p %}checked{% endif %}> {{ d }}</label>{% endfor %}</div>
+    <small class="sutil">Operador com terminal só vê aquele terminal. Gestor vê tudo e dados sensíveis.</small></div>
+  <div class="campo"><label class="rotulo">Terminal</label><select name="terminal_id"><option value="">Todos / nenhum</option>
+    {% for t in terminais %}<option value="{{ t.id }}" {% if u.terminal_id == t.id %}selected{% endif %}>{{ t.sigla }} - {{ t.nome }}</option>{% endfor %}</select></div>
+  <div class="campo"><label class="rotulo">Colaborador ligado</label><select name="colaborador_id"><option value="">—</option>
+    {% for c in colaboradores %}<option value="{{ c.id }}" {% if u.colaborador_id == c.id %}selected{% endif %}>{{ c.rotulo }}</option>{% endfor %}</select>
+    <small class="sutil">Usado para preencher sozinho o campo "Funcionário" nos registros.</small></div>
+  <div class="campo largo"><label class="rotulo">Módulos que pode ver (nenhum marcado = todos)</label>
+    <div class="pilulas">{% for m in modulos %}<label class="pilula"><input type="checkbox" name="modulos" value="{{ m.slug }}" {% if u.modulos and m.slug in u.modulos %}checked{% endif %}> {{ m.icone }} {{ m.titulo }}</label>{% endfor %}</div></div>
+  <div class="campo"><label class="rotulo">{{ 'Nova senha (deixe vazio para manter)' if u.id else 'Senha *' }}</label><input type="password" name="senha" minlength="8" autocomplete="new-password"></div>
+  <div class="campo"><label class="pilula"><input type="checkbox" name="ativo" value="1" {% if u.ativo %}checked{% endif %}> Ativo</label></div>
+  <div class="barra-salvar"><button class="botao primario">Salvar</button><a class="botao" href="{{ url_for('telas.usuarios') }}">Cancelar</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import celula, imagem, tabela with context %}
+{% block titulo %}{{ cad.item|capitalize }} #{{ linha.id }}{% endblock %}
+{% block trilha %}{% set m = modulo(cad.modulo) %}<a href="{{ url_for('telas.ver_modulo', slug=m.slug) }}">{{ m.icone }} {{ m.titulo }}</a> › <a href="{{ url_for('telas.lista', slug=cad.slug) }}">{{ cad.titulo }}</a>{% endblock %}
+{% block corpo %}
+<div class="cabecalho">
+  <h1>{{ cad.item|capitalize }} #{{ linha.id }}</h1>
+  <div class="botoes nao-imprimir">
+    {% if pode_editar(cad) %}<a class="botao primario" href="{{ url_for('telas.editar', slug=cad.slug, id_=linha.id) }}">✏️ Editar</a>{% endif %}
+    {% if cad.slug == 'inspecoes' %}<a class="botao primario" href="{{ url_for('telas.checklist', id_=linha.id) }}">☑️ Preencher checklist</a>{% endif %}
+    {% for i, a in acoes %}
+      <form method="post" action="{{ url_for('telas.acao', slug=cad.slug, id_=linha.id, n=i) }}" {% if a.confirmar %}data-confirmar="{{ a.confirmar }}"{% endif %}>
+        <input type="hidden" name="_csrf" value="{{ csrf() }}"><button class="botao destaque">{{ a.rotulo }}</button>
+      </form>
+    {% endfor %}
+    <button class="botao" onclick="window.print()">🖨️ Imprimir</button>
+  </div>
+</div>
+
+<div class="cartao">
+  <dl class="detalhes">
+  {% for c in cad.campos if c.tipo not in ('foto', 'assinatura') and (visivel(c, linha) or linha[c.nome]) %}
+    <div class="{% if c.tipo == 'texto_longo' %}largo{% endif %}"><dt>{{ c.rotulo }}</dt><dd>{{ celula(c, linha) or '—' }}</dd></div>
+  {% endfor %}
+  </dl>
+  {% set imgs = cad.campos|selectattr('tipo', 'in', ['foto', 'assinatura'])|list %}
+  {% if imgs %}
+  <div class="galeria">
+    {% for c in imgs if linha[c.nome] %}
+      <figure>{% if c.sensivel and not ve_sensivel() %}<div class="sutil">(oculto)</div>{% else %}{{ imagem(linha[c.nome], c.rotulo) }}{% endif %}<figcaption>{{ c.rotulo }}</figcaption></figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <p class="sutil rodape-registro">Criado em {{ linha.criado_em.strftime('%d/%m/%Y %H:%M') }}{% if linha.atualizado_em %} · alterado em {{ linha.atualizado_em.strftime('%d/%m/%Y %H:%M') }}{% endif %}</p>
+</div>
+
+{% if checklist is defined %}
+<h2 class="secao">Checklist</h2>
+{% for s in checklist %}
+  <div class="cartao">
+    <h3>{{ s.secao_ordem }}. {{ s.secao }} <span class="selo {{ 'bom' if s.situacao == 'Não aplica' else '' }}">{{ s.situacao }}</span></h3>
+    {% if s.situacao == 'Inspecionar' %}
+    <ul class="respostas">
+      {% for r in s.respostas %}<li><span class="selo {{ 'ruim' if not r.r else '' }}">{{ r.r or 'sem resposta' }}</span> {{ r.p }}</li>{% endfor %}
+    </ul>
+    {% if s.observacoes %}<p><strong>Observações:</strong> {{ s.observacoes }}</p>{% endif %}
+    <div class="galeria">{% for f in (s.foto_1, s.foto_2, s.foto_3) if f %}<figure>{{ imagem(f) }}</figure>{% endfor %}</div>
+    {% endif %}
+  </div>
+{% else %}<p class="sutil">Checklist ainda não preenchido.</p>{% endfor %}
+{% endif %}
+
+{% for f in filhos %}
+  <section class="filho">
+    <div class="cabecalho">
+      <h2 class="secao">{{ f.cad.titulo }} <small class="sutil">{{ f.linhas|length }}</small></h2>
+      {% if pode_editar(f.cad) %}<a class="botao primario nao-imprimir" href="{{ url_for('telas.novo', slug=f.cad.slug, voltar=request.path, **{f.campo: linha.id}) }}">+ Adicionar {{ f.cad.item }}</a>{% endif %}
+    </div>
+    {{ tabela(f.cad, f.linhas) }}
+  </section>
+{% endfor %}
+
+{% if eh_admin() %}
+<details class="nao-imprimir historico">
+  <summary>Histórico de alterações</summary>
+  <ul>{% for h in historico %}<li>{{ h.quando.strftime('%d/%m/%Y %H:%M') }} · {{ h.usuario or '?' }} · {{ h.acao }}</li>{% endfor %}</ul>
+  <form method="post" action="{{ url_for('telas.apagar', slug=cad.slug, id_=linha.id) }}" data-confirmar="Apagar este registro de vez? Não tem como desfazer.">
+    <input type="hidden" name="_csrf" value="{{ csrf() }}"><button class="botao perigo">Apagar registro</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

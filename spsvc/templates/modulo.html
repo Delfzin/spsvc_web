@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}{{ m.titulo }}{% endblock %}
+{% block trilha %}<span>{{ m.icone }} {{ m.titulo }}</span>{% endblock %}
+{% block corpo %}
+<h1>{{ m.icone }} {{ m.titulo }}</h1>
+<div class="grade-telas">
+  {% for c in principais %}
+    <div class="cartao tela">
+      <a class="tela-titulo" href="{{ url_for('telas.lista', slug=c.slug) }}">{{ c.titulo }}</a>
+      {% if c.descricao %}<p class="sutil">{{ c.descricao }}</p>{% endif %}
+      <div class="botoes">
+        {% if pode_editar(c) %}<a class="botao primario" href="{{ url_for('telas.novo', slug=c.slug) }}">+ {{ c.novo_titulo or ((('Cadastrar ' if c.base else 'Registrar ')) ~ c.item) }}</a>{% endif %}
+        <a class="botao" href="{{ url_for('telas.lista', slug=c.slug) }}">Ver lista</a>
+        {% if c.graficos %}<a class="botao" href="{{ url_for('telas.graficos', slug=c.slug) }}">Gráficos</a>{% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% if m.paineis %}
+  <h2 class="secao">Painéis</h2>
+  <div class="botoes">{% for t, s in m.paineis %}<a class="botao" href="{{ url_for('telas.graficos', slug=s) }}">📊 {{ t }}</a>{% endfor %}</div>
+{% endif %}
+{% if filhos %}
+  <h2 class="secao">Consultas</h2>
+  <div class="botoes">{% for c in filhos %}<a class="botao" href="{{ url_for('telas.lista', slug=c.slug) }}">{{ c.titulo }}</a>{% endfor %}</div>
+{% endif %}
+{% if basicos %}
+  <h2 class="secao">Cadastros básicos {% if not eh_gestor() %}<small class="sutil">(só gestores alteram)</small>{% endif %}</h2>
+  <div class="botoes">{% for c in basicos %}<a class="botao" href="{{ url_for('telas.lista', slug=c.slug) }}">{{ c.titulo }}</a>{% endfor %}</div>
+{% endif %}
+{% endblock %}
