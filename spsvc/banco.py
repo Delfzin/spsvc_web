@@ -20,7 +20,7 @@ def conectar():
     """Abre (uma vez por pedido do navegador) a conexão com o banco."""
     if "conexao" not in g:
         g.conexao = psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row,
-                                    options="-c timezone=America/Sao_Paulo")
+                                    options="-c timezone=" + os.environ.get("DB_FUSO", "America/Sao_Paulo"))
     return g.conexao
 
 

@@ -20,11 +20,11 @@ if errorlevel 1 goto erro_download
 del local\python.zip
 
 :temos_python
-if exist local\instalado.ok goto rodar
+if exist local\instalado-v2.ok goto rodar
 echo Instalando as bibliotecas (so na primeira vez, pode levar alguns minutos)...
 "%PY%" -m pip install --disable-pip-version-check -q -r requirements-local.txt
 if errorlevel 1 goto erro_pip
-echo ok> local\instalado.ok
+echo ok> local\instalado-v2.ok
 
 :rodar
 "%PY%" rodar_local.py

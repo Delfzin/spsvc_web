@@ -7,7 +7,7 @@ import base64
 import json
 import os
 import uuid
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
@@ -19,7 +19,10 @@ from .banco import consultar, consultar_um, executar
 from .catalogo import CADASTROS
 from .login import eh_gestor, terminal_restrito
 
-FUSO = ZoneInfo("America/Sao_Paulo")
+try:
+    FUSO = ZoneInfo("America/Sao_Paulo")
+except Exception:  # Windows sem base de fusos: horário de Brasília fixo (sem horário de verão desde 2019)
+    FUSO = timezone(timedelta(hours=-3))
 TIPOS_TEXTO = ("texto", "texto_longo", "opcao", "email", "telefone", "cpf")
 
 

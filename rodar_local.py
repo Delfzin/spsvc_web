@@ -35,6 +35,9 @@ def main():
         arquivo_chave.write_text(secrets.token_hex(32))
     os.environ["DATABASE_URL"] = servidor.get_uri("spsvc")
     os.environ["SECRET_KEY"] = arquivo_chave.read_text().strip()
+    # O PostgreSQL embutido do Windows não traz a lista de fusos com nome.
+    # "BRT3" = 3 horas a menos que o horário universal (horário de Brasília).
+    os.environ["DB_FUSO"] = "BRT3"
     os.environ["PASTA_ARQUIVOS"] = str(DADOS / "arquivos")
 
     sys.path.insert(0, str(PASTA))
