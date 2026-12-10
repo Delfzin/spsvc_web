@@ -1,4 +1,4 @@
-"""Roda o SPSVC no seu computador, SEM Docker e SEM instalar PostgreSQL.
+r"""Roda o SPSVC no seu computador, SEM Docker e SEM instalar PostgreSQL.
 
 Quem chama este arquivo é o INICIAR.bat. Ele:
   1. liga um PostgreSQL "de bolso" (pacote pgserver), sem instalar nada no Windows;
