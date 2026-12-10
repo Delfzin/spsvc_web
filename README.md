@@ -11,12 +11,12 @@ e **simples de mexer** (quase tudo se muda num arquivo só: `spsvc/catalogo.py`)
 
 ## 0. Testar rápido no Windows (sem Docker, sem instalar nada)
 
-1. Descompacte o .zip numa pasta (ex.: `C:\spsvc_web`). Evite pastas sincronizadas (OneDrive).
-2. Dê **dois cliques em `INICIAR.bat`**.
-   - Na 1ª vez ele baixa o Python e as bibliotecas (uns 120 MB, alguns minutos). Nas próximas, abre em segundos.
-   - Nada é instalado no Windows: tudo fica nas pastas `local` e `dados_local` dentro do projeto.
-3. O navegador abre sozinho em **http://localhost:8000**. Entre com um destes usuários de teste
-   (senha de todos: **teste1234**):
+Use o pacote **`spsvc_web_teste_windows.zip`**: ele já vem com o Python e todas as bibliotecas dentro.
+Não baixa nada na hora.
+
+1. Descompacte o .zip em qualquer pasta (pode ter espaço, acento ou parênteses no nome).
+2. Dê **dois cliques em `INICIAR.bat`**. Na 1ª vez ele prepara o banco (uns 30 segundos).
+3. O navegador abre sozinho em **http://localhost:8000**. Usuários de teste (senha de todos: **teste1234**):
 
 | E-mail | Perfil | O que vê |
 |---|---|---|
@@ -24,11 +24,17 @@ e **simples de mexer** (quase tudo se muda num arquivo só: `spsvc/catalogo.py`)
 | `gestor@exemplo.com` | gestor | todos os terminais e dados sensíveis |
 | `operador@exemplo.com` | operador | só o terminal TAP, dados sensíveis mascarados |
 
-Os dados que aparecem são **inventados**. Para desligar, feche a janela preta.
-Para zerar tudo e começar de novo, feche o sistema e apague a pasta `dados_local`.
+Os dados são **inventados**. Para desligar, feche a janela preta.
+
+- O banco e as fotos de teste ficam em `%LOCALAPPDATA%\spsvc_teste` (cole isso na barra do Explorer para abrir).
+  Ficam fora do projeto porque o PostgreSQL no Windows não aceita caminhos com acento/espaço.
+- Para zerar os dados de teste: feche o sistema e rode `ZERAR_DADOS.bat`.
+- Se o Windows perguntar sobre o firewall, pode negar: o sistema só é acessado pelo próprio computador.
+
+Usando o código do GitHub (sem o Python embutido), o `INICIAR.bat` baixa o Python e as bibliotecas na 1ª vez (~120 MB).
 
 Como funciona: o `INICIAR.bat` chama o `rodar_local.py`, que liga um PostgreSQL "de bolso"
-(pacote `pgserver`, o banco fica em `dados_local/banco`) e o sistema. É o mesmo código da versão de produção.
+(pacote `pgserver`) e o sistema. É o mesmo código da versão de produção.
 
 ---
 

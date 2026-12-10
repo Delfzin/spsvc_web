@@ -1,34 +1,70 @@
 """Roda o SPSVC no seu computador, SEM Docker e SEM instalar PostgreSQL.
 
 Quem chama este arquivo é o INICIAR.bat. Ele:
-  1. liga um PostgreSQL "de bolso" (pacote pgserver) guardado na pasta dados_local/;
+  1. liga um PostgreSQL "de bolso" (pacote pgserver), sem instalar nada no Windows;
   2. cria/atualiza as tabelas;
   3. na primeira vez, cria usuários e dados FALSOS para teste;
   4. abre o navegador em http://localhost:8000
 
-Para apagar tudo e começar do zero: feche o sistema e apague a pasta dados_local.
+O banco e as fotos de teste ficam FORA do projeto, numa pasta só com letras
+simples (sem espaço, acento ou parênteses), porque o PostgreSQL no Windows
+se perde com esses caracteres:  %LOCALAPPDATA%\spsvc_teste  (ou C:\spsvc_teste).
+Para apagar tudo e começar do zero: rode o ZERAR_DADOS.bat.
 Isto é só para TESTE. Em produção use o docker-compose (veja o README).
 """
 import os
 import secrets
+import shutil
 import sys
 import threading
 import webbrowser
 from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent
-DADOS = PASTA / "dados_local"
+
+
+def caminho_simples(p):
+    texto = str(p)
+    return texto.isascii() and not any(ch in texto for ch in " ()&^%!'")
+
+
+def pasta_dados():
+    candidatos = [os.environ.get("LOCALAPPDATA"), "C:\\", str(Path.home())]
+    for base in candidatos:
+        if base and caminho_simples(base) and os.path.isdir(base):
+            return Path(base) / "spsvc_teste"
+    return Path(candidatos[-1]) / "spsvc_teste"
+
+
+DADOS = pasta_dados()
 SENHA_TESTE = "teste1234"
 PORTA = 8000
 
 
 def main():
-    DADOS.mkdir(exist_ok=True)
+    DADOS.mkdir(parents=True, exist_ok=True)
+    print("Pasta dos dados de teste:", DADOS)
     print("Ligando o banco de dados (na 1a vez demora um pouco)...")
     import pgserver
+    import pgserver._commands as comandos
+    import pgserver.postgres_server as servidor_pg
+    import psycopg
+
+    # No Windows, roda o PostgreSQL a partir de uma cópia na pasta de caminho simples
+    # (copia só na 1a vez). No Windows o pacote é completo; no Linux não precisa.
+    if os.name == "nt":
+        origem = Path(pgserver.__file__).parent / "pginstall"
+        destino = DADOS / "postgresql"
+        if not (destino / "copiado.ok").exists():
+            shutil.copytree(origem, destino, dirs_exist_ok=True)
+            (destino / "copiado.ok").write_text("ok")
+        comandos.POSTGRES_BIN_PATH = destino / "bin"
+        servidor_pg.POSTGRES_BIN_PATH = destino / "bin"
+
     servidor = pgserver.get_server(DADOS / "banco", cleanup_mode="stop")
-    if "spsvc" not in servidor.psql("SELECT datname FROM pg_database;"):
-        servidor.psql("CREATE DATABASE spsvc;")
+    with psycopg.connect(servidor.get_uri("postgres"), autocommit=True) as con:
+        if not con.execute("SELECT 1 FROM pg_database WHERE datname = 'spsvc'").fetchone():
+            con.execute("CREATE DATABASE spsvc")
 
     arquivo_chave = DADOS / "chave_secreta.txt"
     if not arquivo_chave.exists():
