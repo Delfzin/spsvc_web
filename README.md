@@ -9,7 +9,30 @@ e **simples de mexer** (quase tudo se muda num arquivo só: `spsvc/catalogo.py`)
 
 ---
 
-## 1. Como ligar no seu computador (Windows, com Docker Desktop)
+## 0. Testar rápido no Windows (sem Docker, sem instalar nada)
+
+1. Descompacte o .zip numa pasta (ex.: `C:\spsvc_web`). Evite pastas sincronizadas (OneDrive).
+2. Dê **dois cliques em `INICIAR.bat`**.
+   - Na 1ª vez ele baixa o Python e as bibliotecas (uns 120 MB, alguns minutos). Nas próximas, abre em segundos.
+   - Nada é instalado no Windows: tudo fica nas pastas `local` e `dados_local` dentro do projeto.
+3. O navegador abre sozinho em **http://localhost:8000**. Entre com um destes usuários de teste
+   (senha de todos: **teste1234**):
+
+| E-mail | Perfil | O que vê |
+|---|---|---|
+| `admin@exemplo.com` | administrador | tudo, inclusive usuários, histórico e apagar |
+| `gestor@exemplo.com` | gestor | todos os terminais e dados sensíveis |
+| `operador@exemplo.com` | operador | só o terminal TAP, dados sensíveis mascarados |
+
+Os dados que aparecem são **inventados**. Para desligar, feche a janela preta.
+Para zerar tudo e começar de novo, feche o sistema e apague a pasta `dados_local`.
+
+Como funciona: o `INICIAR.bat` chama o `rodar_local.py`, que liga um PostgreSQL "de bolso"
+(pacote `pgserver`, o banco fica em `dados_local/banco`) e o sistema. É o mesmo código da versão de produção.
+
+---
+
+## 1. Como ligar com Docker (servidor / produção)
 
 1. Abra o Docker Desktop e espere ele ficar verde.
 2. No terminal (cmd), entre na pasta do projeto:

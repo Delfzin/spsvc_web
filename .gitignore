@@ -5,3 +5,5 @@ __pycache__/
 .venv/
 venv/
 *.zip
+dados_local/
+local/
